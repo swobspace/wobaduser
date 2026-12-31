@@ -57,7 +57,7 @@ module Wobaduser
     end
 
     def connection(options ={})
-      return @connection if @connected
+      # return @connection if @connected
       @connected = false
       reset_errors
       options.symbolize_keys!
