@@ -40,6 +40,44 @@ module Wobaduser
     def operation_error
       (connection.get_operation_result.code == 0) ? nil : connection.get_operation_result
     end
+
+    # boolean = authenticate(credentials)
+    # mandantory options:
+    # * one of: :userprincipalname, :mail or :samaccountname
+    # * :password
+    #
+    def authenticate(credentials = {})
+      reset_errors
+      credentials = credentials.symbolize_keys
+      if ([:userprincipalname, :mail, :samaccountname] & credentials.keys).empty?
+        raise ArgumentError, 
+              "missing identifier like :userprincipalname, :mail or :samaccountname"
+      end
+      password = credentials.fetch(:password)
+      credentials = credentials.except(:password)
+      filter = Net::LDAP::Filter.eq('objectClass', 'user') & 
+               ~(Net::LDAP::Filter.ex('UserAccountControl:1.2.840.113556.1.4.803', 2))
+      credentials.each_pair do |key, value|
+        filter = filter & Net::LDAP::Filter.eq(key, value)
+      end
+
+      begin
+	result = connection.search(filter: filter)
+	add_error(operation_error)
+      rescue => e
+	add_error(e.message)
+        return []
+      end
+      
+      if result.size < 1
+        add_error("No user found")
+        return []
+      elsif result.size > 1
+        add_error("Multiple entries found, need exactly one entry for authentication")
+        return result
+      end
+      return result
+    end
  
   private
     attr_reader :connection
