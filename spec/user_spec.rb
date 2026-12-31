@@ -64,10 +64,12 @@ describe 'User' do
 	expect(user).to respond_to(:userprincipalname)
 	expect(user.userprincipalname).to include(ENV['USERPRINCIPALNAME'])
 	Wobaduser::User::ATTR_SV.each do |key,value|
-	  expect(user.send(key)).to be_a_kind_of String unless [:is_valid?, :disabled].include?(key)
+          unless [:is_valid?, :disabled].include?(key)
+	    expect(user.send(key)).to be_a_kind_of(String), ":#{key} should be a string, but got #{user.send(key).inspect}"
+          end
 	end
 	Wobaduser::User::ATTR_MV.each do |key,value|
-	  expect(user.send(key)).to be_a_kind_of Array
+	  expect(user.send(key)).to be_a_kind_of(Array), ":#{key} should be an Array, but got #{user.send(key).inspect}"
 	end
       end
     end
