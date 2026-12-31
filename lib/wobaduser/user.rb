@@ -42,6 +42,7 @@ module Wobaduser
       :logoncount     => :logoncount,
       :badpwdcount    => :badpwdcount,
       :badpasswordtime => [ :badpasswordtime, Proc.new {|t| Time.at((t.to_i - AD_EPOCH) / AD_MULTIPLIER).to_date.to_s } ],
+      :lockouttime => [ :lockouttime, Proc.new {|t| Time.at((t.to_i - AD_EPOCH) / AD_MULTIPLIER).to_date.to_s } ],
       # german Telematik stuff
       :personalentry      => :personalentry,
       :domainid           => :domainid,
