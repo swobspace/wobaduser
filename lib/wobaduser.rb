@@ -2,6 +2,7 @@ require "wobaduser/version"
 require 'net/ldap'
 require 'active_support/core_ext/module'
 require 'active_support/core_ext/hash'
+require 'active_support/core_ext/date/conversions'
 require 'string_addons'
 
 module Wobaduser
