@@ -27,7 +27,7 @@ module Wobaduser
       options.symbolize_keys!
       begin
 	result = connection.search(options)
-	add_error(operation_error)
+	add_error(operation_error(connection))
       rescue => e
 	result = []
 	add_error(e.message)
@@ -37,7 +37,7 @@ module Wobaduser
 
     # returns last ldap operation error, if any
     #
-    def operation_error
+    def operation_error(connection)
       (connection.get_operation_result.code == 0) ? nil : connection.get_operation_result
     end
 
@@ -63,20 +63,38 @@ module Wobaduser
 
       begin
 	result = connection.search(filter: filter)
-	add_error(operation_error)
+	add_error(operation_error(connection))
       rescue => e
 	add_error(e.message)
-        return []
+        return nil
       end
-      
+
       if result.size < 1
         add_error("No user found")
-        return []
+        return nil
       elsif result.size > 1
         add_error("Multiple entries found, need exactly one entry for authentication")
-        return result
+        return nil
       end
-      return result
+
+      user = result.first
+      if (user[:badpwdcount].first).to_i >= Wobaduser.maxbadpwdcount
+        add_error("Max bad password count reached (#{Wobaduser.maxbadpwdcount}), " +
+                  "abort authentication")
+        return nil
+      end
+      
+      # return user[:userprincipalname].inspect      
+
+      if connection.bind_as(:base => ldap_options[:base],
+                            :filter => filter,
+                            :password => password)
+        user
+      else
+        add_error("Login failed")
+	add_error(operation_error(connection))
+        nil
+      end
     end
  
   private
@@ -106,7 +124,7 @@ module Wobaduser
 	    if @connection.bind
 	      @connected = true
 	    else
-              add_error(operation_error)
+              add_error(operation_error(connection))
 	    end
 	  }
         rescue Timeout::Error => e
