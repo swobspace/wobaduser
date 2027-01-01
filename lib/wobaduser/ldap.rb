@@ -80,6 +80,7 @@ module Wobaduser
     attr_reader :connection
 
     def add_error(message)
+      return if message.nil?
       @errors << message
     end
 
