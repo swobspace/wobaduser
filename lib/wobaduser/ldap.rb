@@ -38,7 +38,9 @@ module Wobaduser
     # returns last ldap operation error, if any
     #
     def operation_error(connection)
-      (connection.get_operation_result.code == 0) ? nil : connection.get_operation_result
+      if connection.get_operation_result.code != 0
+        "#{connection.get_operation_result.code}: #{connection.get_operation_result.message}"
+      end
     end
 
     # boolean = authenticate(credentials)
@@ -54,36 +56,12 @@ module Wobaduser
               "missing identifier like :userprincipalname, :mail or :samaccountname"
       end
       password = credentials.fetch(:password)
-      credentials = credentials.except(:password)
-      filter = Net::LDAP::Filter.eq('objectClass', 'user') & 
-               ~(Net::LDAP::Filter.ex('UserAccountControl:1.2.840.113556.1.4.803', 2))
-      credentials.each_pair do |key, value|
-        filter = filter & Net::LDAP::Filter.eq(key, value)
-      end
 
-      begin
-	result = connection.search(filter: filter)
-	add_error(operation_error(connection))
-      rescue => e
-	add_error(e.message)
-        return nil
-      end
+      filter = build_auth_filter(credentials)
+      user = search_login(filter)
+      return nil unless user
 
-      if result.size < 1
-        add_error("No user found")
-        return nil
-      elsif result.size > 1
-        add_error("Multiple entries found, need exactly one entry for authentication")
-        return nil
-      end
-
-      user = result.first
-      if (user[:badpwdcount].first).to_i >= Wobaduser.maxbadpwdcount
-        add_error("Max bad password count reached (#{Wobaduser.maxbadpwdcount}), " +
-                  "abort authentication")
-        return nil
-      end
-      
+      # -- authenticate via new ldap connection
       ldap_options_without_auth = ldap_options.except(:auth)
       Net::LDAP.open(ldap_options_without_auth) do |myconn|
         if myconn.bind(:method => :simple,
@@ -139,5 +117,40 @@ module Wobaduser
       @connection
     end
 
+    def build_auth_filter(credentials)
+      credentials = credentials.except(:password)
+      filter = Net::LDAP::Filter.eq('objectClass', 'user') & 
+               ~(Net::LDAP::Filter.ex('UserAccountControl:1.2.840.113556.1.4.803', 2))
+      credentials.each_pair do |key, value|
+        filter = filter & Net::LDAP::Filter.eq(key, value)
+      end
+      filter
+    end
+
+    def search_login(filter)
+      begin
+	result = connection.search(filter: filter)
+	add_error(operation_error(connection))
+      rescue => e
+	add_error(e.message)
+        return nil
+      end
+
+      if result.size < 1
+        add_error("No user found")
+        return nil
+      elsif result.size > 1
+        add_error("Multiple entries found, need exactly one entry for authentication")
+        return nil
+      end
+
+      user = result.first
+      if (user[:badpwdcount].first).to_i >= Wobaduser.maxbadpwdcount
+        add_error("Max bad password count reached (#{Wobaduser.maxbadpwdcount}), " +
+                  "abort authentication")
+        return nil
+      end
+      user
+    end
   end
 end
