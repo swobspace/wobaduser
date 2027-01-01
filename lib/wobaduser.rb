@@ -17,4 +17,8 @@ module Wobaduser
   # timeout for ldap connections
   mattr_accessor :timeout
   @@timeout = 10
+
+  # maximum bad password count
+  mattr_accessor :maxbadpwdcount
+  @@maxbadpwdcount = 7
 end
