@@ -84,16 +84,17 @@ module Wobaduser
         return nil
       end
       
-      # return user[:userprincipalname].inspect      
-
-      if connection.bind_as(:base => ldap_options[:base],
-                            :filter => filter,
-                            :password => password)
-        user
-      else
-        add_error("Login failed")
-	add_error(operation_error(connection))
-        nil
+      ldap_options_without_auth = ldap_options.except(:auth)
+      Net::LDAP.open(ldap_options_without_auth) do |myconn|
+        if myconn.bind(:method => :simple,
+                     :username => user[:userprincipalname][0],
+                     :password => password)
+          return user
+        else
+          add_error("Login failed")
+	  add_error(operation_error(myconn))
+          return nil
+        end
       end
     end
  
@@ -113,7 +114,7 @@ module Wobaduser
     end
 
     def connection(options ={})
-      # return @connection if @connected
+      return @connection if @connected
       @connected = false
       reset_errors
       options.symbolize_keys!
