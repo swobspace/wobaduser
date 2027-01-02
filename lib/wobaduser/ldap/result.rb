@@ -14,7 +14,7 @@ module Wobaduser
     def initialize(options = {})
       @options  = options.symbolize_keys
       @code     = options.fetch(:code) { ops_code }
-      @messages = [options.fetch(:message, nil), ops_message].compact
+      @messages = (Array(options.fetch(:message, nil)) + Array(ops_message)).compact
       @value    = options.fetch(:value, nil)
     end
 
