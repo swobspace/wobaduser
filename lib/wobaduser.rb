@@ -26,5 +26,6 @@ module Wobaduser
   @@maxbadpwdcount = 7
 end
 
+Wobaduser.loader.ignore("#{__dir__}/string_addons.rb")
 Wobaduser.loader.inflector.inflect('ldap' => 'LDAP')
 Wobaduser.loader.setup
