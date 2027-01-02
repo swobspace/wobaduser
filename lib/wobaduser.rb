@@ -4,11 +4,14 @@ require 'active_support/core_ext/module'
 require 'active_support/core_ext/hash'
 require 'active_support/core_ext/date/conversions'
 require 'string_addons'
+require 'zeitwerk'
 
 module Wobaduser
-  autoload :LDAP, 'wobaduser/ldap'
-  autoload :Base, 'wobaduser/base'
-  autoload :User, 'wobaduser/user'
+  class << self
+    def loader
+      @loader ||= Zeitwerk::Loader.for_gem
+    end
+  end
 
   def self.setup
     yield self
@@ -22,3 +25,6 @@ module Wobaduser
   mattr_accessor :maxbadpwdcount
   @@maxbadpwdcount = 7
 end
+
+Wobaduser.loader.inflector.inflect('ldap' => 'LDAP')
+Wobaduser.loader.setup
