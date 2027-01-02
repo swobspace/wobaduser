@@ -11,29 +11,30 @@ describe 'LDAP Authenticate' do
 
   describe "with nonexistent login" do
     it "fails with errors" do
-      user = ldap.authenticate(samaccountname: 'Quark', password: 'doesntmatter')
-      expect(user).to be nil
-      expect(ldap.errors.present?).to be_truthy
-      puts ldap.errors.join("; ")
+      result = ldap.authenticate(samaccountname: 'Quark', password: 'doesntmatter')
+      expect(result.success?).to be_falsey
+      expect(result.value).to be nil
+      expect(result.messages.present?).to be_truthy
+      puts result.messages.join("; ")
     end
   end
 
   describe "with existing login" do
     describe "and correct passwd" do
       it "returns user" do
-        user = ldap.authenticate(samaccountname: ENV['AUTH_TEST_USER'], password: ENV['AUTH_TEST_PWD'])
-        expect(user).to be_kind_of(Net::LDAP::Entry)
-        puts ldap.errors.inspect
-        expect(ldap.errors.present?).to be_falsey
-        puts user.inspect
+        result = ldap.authenticate(samaccountname: ENV['AUTH_TEST_USER'], password: ENV['AUTH_TEST_PWD'])
+        expect(result.success?).to be_truthy
+        expect(result.value).to be_kind_of(Net::LDAP::Entry)
+        puts result.messages
+        puts result.value.inspect
       end
     end
 
     describe "and wrong passwd" do
       it "fails with errors" do
-        user = ldap.authenticate(samaccountname: ENV['AUTH_TEST_USER'], password: 'wrong')
-        expect(user).to be nil
-        errors = ldap.errors
+        result = ldap.authenticate(samaccountname: ENV['AUTH_TEST_USER'], password: 'wrong')
+        expect(result.success?).to be_falsey
+        errors = result.messages
         puts errors.join("; ")
         expect(errors.present?).to be_truthy
         expect(errors.any?{|x| x['Login failed']}).to be_truthy

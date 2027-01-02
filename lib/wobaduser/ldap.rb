@@ -43,7 +43,7 @@ module Wobaduser
       end
     end
 
-    # boolean = authenticate(credentials)
+    # Wobaduser::LDAP::Result.new() = authenticate(credentials)
     # mandantory options:
     # * one of: :userprincipalname, :mail or :samaccountname
     # * :password
@@ -58,8 +58,11 @@ module Wobaduser
       password = credentials.fetch(:password)
 
       filter = build_auth_filter(credentials)
-      user = search_login(filter)
-      return nil unless user
+      result = search_login(filter)
+      unless result.success?
+        return result
+      end
+      user = result.value
 
       # -- authenticate via new ldap connection
       ldap_options_without_auth = ldap_options.except(:auth)
@@ -67,11 +70,12 @@ module Wobaduser
         if myconn.bind(:method => :simple,
                      :username => user[:userprincipalname][0],
                      :password => password)
-          return user
+          return Result.new(code: 0, value: user)
         else
           add_error("Login failed")
 	  add_error(operation_error(myconn))
-          return nil
+          return Result.new(operation_result: myconn.get_operation_result,
+                            message: "Login failed")
         end
       end
     end
@@ -134,24 +138,27 @@ module Wobaduser
 	add_error(operation_error(connection))
       rescue => e
 	add_error(e.message)
-        return nil
+        return Result.new(operation_result: connection.get_operation_result)
       end
 
       if result.size < 1
-        add_error("No user found")
-        return nil
+        msg = "No valid user found"
+        add_error(msg)
+        return Result.new(code: 404, message: msg)
       elsif result.size > 1
-        add_error("Multiple entries found, need exactly one entry for authentication")
-        return nil
+        msg = "Multiple entries found, need exactly one entry for authentication"
+        add_error(msg)
+        return Result.new(code: 406, message: msg)
       end
 
       user = result.first
       if (user[:badpwdcount].first).to_i >= Wobaduser.maxbadpwdcount
-        add_error("Max bad password count reached (#{Wobaduser.maxbadpwdcount}), " +
-                  "abort authentication")
-        return nil
+        msg = "Max bad password count reached (#{Wobaduser.maxbadpwdcount}), " +
+              "abort authentication"
+        add_error(msg)
+        return Result.new(code: 417, message: msg)
       end
-      user
+      return Result.new(code: 0, value: user)
     end
   end
 end
