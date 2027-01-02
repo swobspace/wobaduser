@@ -5,6 +5,12 @@ module Wobaduser
   class LDAP
     attr_reader :ldap_options, :errors
 
+    ResultCodeSuccess = 0
+    ResultCodeCredentialsInvalid = 49
+    ResultCodeUserNotFound = 404
+    ResultCodeMultipleUsersFound = 406
+    ResultCodeUserLocked = 423
+
     # Wobaduser::LDAP.new({ldap_options: {}, bind: true})
     #
     # [+:ldap_options+]   for possible ldap options see Net::LDAP::new
@@ -38,7 +44,7 @@ module Wobaduser
     # returns last ldap operation error, if any
     #
     def operation_error(connection)
-      if connection.get_operation_result.code != 0
+      if connection.get_operation_result.code != ResultCodeSuccess
         "#{connection.get_operation_result.code}: #{connection.get_operation_result.message}"
       end
     end
@@ -70,7 +76,7 @@ module Wobaduser
         if myconn.bind(:method => :simple,
                      :username => user[:userprincipalname][0],
                      :password => password)
-          return Result.new(code: 0, value: user)
+          return Result.new(code: ResultCodeSuccess, value: user)
         else
           add_error("Login failed")
 	  add_error(operation_error(myconn))
@@ -144,11 +150,11 @@ module Wobaduser
       if result.size < 1
         msg = "No valid user found"
         add_error(msg)
-        return Result.new(code: 404, message: msg)
+        return Result.new(code: ResultCodeUserNotFound, message: msg)
       elsif result.size > 1
         msg = "Multiple entries found, need exactly one entry for authentication"
         add_error(msg)
-        return Result.new(code: 406, message: msg)
+        return Result.new(code: ResultCodeMultipleUsersFound, message: msg)
       end
 
       user = result.first
@@ -156,9 +162,9 @@ module Wobaduser
         msg = "Max bad password count reached (#{Wobaduser.maxbadpwdcount}), " +
               "abort authentication"
         add_error(msg)
-        return Result.new(code: 417, message: msg)
+        return Result.new(code: ResultCodeUserLocked, message: msg)
       end
-      return Result.new(code: 0, value: user)
+      return Result.new(code: ResultCodeSuccess, value: user)
     end
   end
 end
