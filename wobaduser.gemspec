@@ -21,6 +21,7 @@ Gem::Specification.new do |spec|
   spec.add_dependency "net-ldap"
   spec.add_dependency "activesupport"
   spec.add_dependency "immutable-struct"
+  spec.add_dependency "zeitwerk"
 
   spec.add_development_dependency "bundler", "> 1.6"
   spec.add_development_dependency "rake"
